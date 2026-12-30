@@ -123,3 +123,5 @@ dist
 
 # Build output
 dist/
+demo/node_modules/
+demo/dist/
