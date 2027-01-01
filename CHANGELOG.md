@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2027-01-01
+
+### Added
+
+- Added all **927 official DOPA 4-digit district codes** (`src/districts.ts`, TH & EN) and `getDistrictName(officeCode, lang?)`
+- Added `REGION_MAP` (digits `1`–`9`, TH & EN) and `getRegionName(regionCode, lang?)`
+- Added `PERSON_TYPE_MAP` (digits `0`–`8`, TH & EN) and `getPersonTypeDescription(digit, lang?)`
+- Extended `ThaiIDInfo` with `personTypeCode`, `personTypeEn`, `regionCode`, `regionName`, `regionNameEn`, `registrationOfficeCode`, `districtName`, `districtNameEn`, `officeType` (`'district' | 'municipality' | 'unknown'`), and `expectedCheckDigit`
+- Added `explainThaiID(id, lang?)` returning 6 `ThaiIDSegment` objects with position, value, label, general meaning, and decoded real value
+- Updated `generateMockThaiID()` to pick real DOPA province/district codes so mock IDs decode to real places
+- Upgraded demo site with color-coded 13-digit anatomy bar, full position-by-position explanation cards, and 4-digit district code lookup
+
 ## [1.1.0] - 2027-01-01
 
 ### Added

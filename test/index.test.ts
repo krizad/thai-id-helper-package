@@ -8,12 +8,17 @@ import {
   generateMockThaiID,
   parseThaiID,
   extractThaiIDInfo,
+  explainThaiID,
   getProvinceName,
+  getDistrictName,
+  getRegionName,
+  getPersonTypeDescription,
   validateLaserID,
   formatLaserID,
   unformatLaserID,
   ThaiIDError,
 } from '../src/index';
+import { DISTRICT_DATA } from '../src/districts';
 
 describe('Thai ID Kit', () => {
   describe('validateThaiID', () => {
@@ -307,7 +312,66 @@ describe('Thai ID Kit', () => {
       const id = generateMockThaiID(1);
       const info = extractThaiIDInfo(id);
       expect(info.provinceNameEn).toBe(getProvinceName(info.provinceCode, 'en'));
+      expect(info.regionCode).toBe(id.charAt(1));
+      expect(info.regionName.length).toBeGreaterThan(0);
+      expect(info.regionNameEn.length).toBeGreaterThan(0);
+      expect(info.registrationOfficeCode).toBe(id.substring(1, 5));
+      expect(info.officeType).toBe('district');
+      expect(info.districtName.length).toBeGreaterThan(0);
+      expect(info.districtNameEn.length).toBeGreaterThan(0);
+      expect(info.personTypeCode).toBe('1');
+      expect(info.personTypeEn.length).toBeGreaterThan(0);
+      expect(info.expectedCheckDigit).toBe(info.checkDigit);
       expect(extractThaiIDInfo('123').provinceNameEn).toBe('');
+      expect(extractThaiIDInfo('123').officeType).toBe('unknown');
+    });
+
+    it('should detect municipal office codes (51-99) and expectedCheckDigit for invalid IDs', () => {
+      const municipal = extractThaiIDInfo('1109900123456');
+      expect(municipal.officeType).toBe('municipality');
+      expect(municipal.provinceName).toBe('กรุงเทพมหานคร');
+      expect(municipal.districtName).toBe('');
+
+      const valid = generateMockThaiID(1);
+      const wrongLast = (Number(valid[12]) + 1) % 10;
+      const invalidInfo = extractThaiIDInfo(`${valid.slice(0, 12)}${wrongLast}`);
+      expect(invalidInfo.isValid).toBe(false);
+      expect(invalidInfo.expectedCheckDigit).toBe(valid[12]);
+      expect(invalidInfo.checkDigit).toBe(String(wrongLast));
+    });
+  });
+
+  describe('district, region, person type lookups and explainThaiID', () => {
+    it('should map all 927 official DOPA districts in TH and EN', () => {
+      expect(DISTRICT_DATA.length).toBe(927);
+      expect(getDistrictName('1001')).toBe('พระนคร');
+      expect(getDistrictName('1001', 'en')).toBe('Phra Nakhon');
+      expect(getDistrictName('5001')).toBe('เมืองเชียงใหม่');
+      expect(getDistrictName('5001', 'en')).toBe('Mueang Chiang Mai');
+      expect(getDistrictName('9999')).toBe('');
+    });
+
+    it('should look up region names and person type descriptions in TH and EN', () => {
+      expect(getRegionName('1')).toContain('กรุงเทพ');
+      expect(getRegionName('5', 'en')).toBe('Upper Northern Region');
+      expect(getRegionName('0')).toBe('');
+
+      expect(getPersonTypeDescription('1')).toContain('แจ้งเกิดภายในกำหนดเวลา');
+      expect(getPersonTypeDescription('1', 'en')).toContain('15 days');
+      expect(getPersonTypeDescription('0')).toContain('ไม่มีสถานะทางทะเบียน');
+      expect(getPersonTypeDescription('9')).toBe('');
+    });
+
+    it('should explain all 6 positions in TH and EN', () => {
+      const id = '1100100123456';
+      const th = explainThaiID(id, 'th');
+      const en = explainThaiID(id, 'en');
+      expect(th.map((s) => s.position)).toEqual(['1', '2-3', '4-5', '6-10', '11-12', '13']);
+      expect(en.map((s) => s.position)).toEqual(['1', '2-3', '4-5', '6-10', '11-12', '13']);
+      expect(th[1].decoded).toContain('กรุงเทพมหานคร');
+      expect(th[2].decoded).toContain('พระนคร');
+      expect(en[2].decoded).toContain('Phra Nakhon');
+      expect(explainThaiID('invalid')).toEqual([]);
     });
   });
 

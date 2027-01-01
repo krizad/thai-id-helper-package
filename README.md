@@ -16,7 +16,7 @@ Zero-dependency TypeScript toolkit for validating, formatting, masking (PDPA), g
 - **Validate & Parse** — Official Modulus 11 check-digit validation (`validateThaiID`) and branded `ThaiID` parser (`parseThaiID` / `ThaiIDError`)
 - **Format & Unformat** — Standard `X-XXXX-XXXXX-XX-X` pattern (`formatThaiID`, `unformatThaiID`, `isFormattedThaiID`), ignores hyphens and whitespace
 - **PDPA Masking** — Privacy-safe masking (`1-1001-XXXXX-XX-6`) via `maskThaiID`
-- **Metadata Extraction** — Person type, DOPA province code, Thai & English province names (all 77 provinces), district code, book no., sequence no., check digit (`extractThaiIDInfo`, `getProvinceName`)
+- **Metadata Extraction & Explanation** — Decode person type (0–8, TH/EN), region (1–9, TH/EN), all 77 provinces (TH/EN), all 927 DOPA districts (TH/EN), municipal office range (51–99), expected check digit, and position-by-position explanations (`extractThaiIDInfo`, `explainThaiID`, `getProvinceName`, `getDistrictName`, `getRegionName`, `getPersonTypeDescription`)
 - **Laser ID Support** — Validate, format (`XX0-XXXXXXX-XX`), and normalize back-of-card Laser IDs (`validateLaserID`, `formatLaserID`, `unformatLaserID`)
 - **Mock Generator** — Generate mathematically valid IDs for tests/demos with optional person type 1–8 (`generateMockThaiID`)
 - **Dual ESM / CJS + Full TypeScript Types** — Zero runtime dependencies, tree-shakeable (`sideEffects: false`)
@@ -120,12 +120,16 @@ const citizenMockId = generateMockThaiID(1); // starts with 1
 | `isFormattedThaiID(id: string): boolean` | Check `X-XXXX-XXXXX-XX-X` pattern / ตรวจว่ามีขีดครบหรือไม่ |
 | `maskThaiID(id: string): string` | Mask middle 7 digits for PDPA / เซ็นเซอร์ตามหลัก PDPA |
 | `generateMockThaiID(firstDigit?: number): string` | Generate valid mock ID (type 1–8) / สุ่มเลขบัตรที่ผ่านสูตร |
-| `extractThaiIDInfo(id: string): ThaiIDInfo` | Extract structural info + TH/EN province name / แกะข้อมูลจากเลขบัตร |
-| `getProvinceName(code: string, lang?: 'th' \| 'en'): string` | Lookup province name from 2-digit DOPA code / ค้นหาชื่อจังหวัด (ไทย/อังกฤษ) |
+| `extractThaiIDInfo(id: string): ThaiIDInfo` | Decode full info: person type, region, 77 provinces, 927 districts, officeType, expectedCheckDigit / แกะข้อมูลจริงครบทุกส่วน |
+| `explainThaiID(id: string, lang?: 'th' \| 'en'): ThaiIDSegment[]` | Explain all 6 digit positions with meaning and decoded value / อธิบายความหมายทีละตำแหน่ง |
+| `getProvinceName(code: string, lang?: 'th' \| 'en'): string` | Lookup province name from 2-digit DOPA code (77 provinces) / ค้นหาชื่อจังหวัด (ไทย/อังกฤษ) |
+| `getDistrictName(code: string, lang?: 'th' \| 'en'): string` | Lookup district/khet name from 4-digit DOPA code (927 districts) / ค้นหาชื่ออำเภอ-เขต (ไทย/อังกฤษ) |
+| `getRegionName(code: string, lang?: 'th' \| 'en'): string` | Lookup region name from digit 2 (`1`–`9`) / ค้นหาชื่อภาค (ไทย/อังกฤษ) |
+| `getPersonTypeDescription(digit: string, lang?: 'th' \| 'en'): string` | Lookup person type description (`0`–`8`) / คำอธิบายประเภทบุคคล |
 | `validateLaserID(laserId: string): boolean` | Validate Laser ID (`XX0-XXXXXXX-XX`) / ตรวจสอบเลขหลังบัตร |
 | `formatLaserID(laserId: string): string` | Format Laser ID uppercase with hyphens / จัดรูปแบบเลขหลังบัตร |
 | `unformatLaserID(laserId: string): string` | Strip hyphens/spaces and uppercase / ลบขีดและแปลงเป็นตัวพิมพ์ใหญ่ |
-| `ThaiID` / `ThaiIDInfo` / `ThaiIDError` | Exported TypeScript types and custom error class |
+| `ThaiID` / `ThaiIDInfo` / `ThaiIDSegment` / `RegistrationOfficeType` / `ThaiIDError` | Exported TypeScript types and custom error class |
 
 ## 13-Digit ID & Laser ID Structure / โครงสร้างเลขบัตร
 

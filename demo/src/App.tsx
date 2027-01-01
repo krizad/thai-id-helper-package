@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
+  explainThaiID,
   extractThaiIDInfo,
   formatLaserID,
   formatThaiID,
   generateMockThaiID,
+  getDistrictName,
   getProvinceName,
   isFormattedThaiID,
   maskThaiID,
@@ -32,6 +34,7 @@ import {
 } from './components/Icons';
 
 const PROVINCE_PRESETS = ['10', '14', '15', '33', '50', '73', '83', '90'];
+const DISTRICT_PRESETS = ['1001', '1014', '1401', '5001', '8301', '9011'];
 
 const COPY: Record<
   DemoLang,
@@ -73,6 +76,11 @@ const COPY: Record<
     provinceLookupPlaceholder: string;
     provinceNameLabel: string;
     provinceNameEmpty: string;
+    districtLookupLabel: string;
+    districtLookupPlaceholder: string;
+    districtNameLabel: string;
+    districtNameEmpty: string;
+    posPrefix: string;
     tryCode: string;
     laserTitle: string;
     laserDesc: string;
@@ -140,9 +148,9 @@ const COPY: Record<
     waiting: 'รอข้อมูล...',
     copy: 'คัดลอก',
     copied: 'คัดลอกแล้ว',
-    extractTitle: 'ข้อมูลที่แกะได้จาก extractThaiIDInfo()',
+    extractTitle: 'ความหมายและค่าจริงของเลขบัตรแต่ละตำแหน่ง — explainThaiID()',
     extractNote: (valid) =>
-      `หมายเหตุ: แสดงข้อมูลโครงสร้างตามหลักเลข 13 หลัก (สถานะสูตรคณิตศาสตร์: ${valid ? 'ถูกต้อง' : 'ไม่ถูกต้อง'})`,
+      `ถอดรหัสครบทุกส่วนตั้งแต่หลักที่ 1 ถึง 13 (ภาค, 77 จังหวัด, 927 อำเภอ/เขต, ประเภทสำนักทะเบียน และหลักตรวจสอบ: ${valid ? 'ถูกต้อง' : 'ไม่ถูกต้อง'})`,
     extractPersonType: 'ประเภทบุคคล (หลักที่ 1)',
     extractProvince: 'จังหวัด (หลักที่ 2–3)',
     extractProvinceMissing: '· ไม่พบรหัสจังหวัด',
@@ -150,10 +158,15 @@ const COPY: Record<
     extractBook: 'เลขที่เล่มสูติบัตร (หลักที่ 6–10)',
     extractSequence: 'ลำดับที่ (หลักที่ 11–12)',
     extractCheck: 'หลักตรวจสอบ (หลักที่ 13)',
-    provinceLookupLabel: 'ทดลองค้นหาจังหวัดจากรหัส 2 หลัก — getProvinceName(code)',
-    provinceLookupPlaceholder: 'เช่น 10, 14, 50',
+    provinceLookupLabel: 'ค้นหาจังหวัด (77 แห่ง) และอำเภอ/เขต (927 แห่ง) จากรหัสกรมการปกครอง',
+    provinceLookupPlaceholder: 'รหัสจังหวัด 2 หลัก เช่น 10, 14, 50',
     provinceNameLabel: 'ชื่อจังหวัด (TH / EN)',
     provinceNameEmpty: 'ไม่พบรหัสจังหวัดนี้',
+    districtLookupLabel: 'getDistrictName(code)',
+    districtLookupPlaceholder: 'รหัสอำเภอ/เขต 4 หลัก เช่น 1001, 5001',
+    districtNameLabel: 'ชื่ออำเภอ / เขต (TH / EN)',
+    districtNameEmpty: 'ไม่พบรหัสอำเภอ/เขตนี้ (หรือเป็นรหัสเทศบาล 51–99)',
+    posPrefix: 'หลัก',
     tryCode: 'ลองกดรหัส:',
     laserTitle: 'ตรวจสอบและจัดรูปแบบเลขหลังบัตร (Laser ID)',
     laserDesc: 'รูปแบบมาตรฐาน XX0-XXXXXXX-XX (ตัวอักษรภาษาอังกฤษ 2 ตัว + ตัวเลข 10 หลัก)',
@@ -208,24 +221,30 @@ maskThaiID('1-1001-00123-45-6'); // '1-1001-XXXXX-XX-6'`,
       },
       {
         id: 'extract',
-        title: 'แกะข้อมูลเชิงลึกและค้นหาชื่อจังหวัด',
-        desc: 'อ่านประเภทบุคคล รหัสจังหวัด ชื่อจังหวัดภาษาไทย (ครบ 77 จังหวัดตามรหัสกรมการปกครอง) รหัสอำเภอ/เขต และหลักตรวจสอบ',
-        code: `import { extractThaiIDInfo, getProvinceName } from '@krizad/thai-id-helper';
+        title: 'แกะข้อมูลจริงครบทุกส่วน & อธิบายทีละตำแหน่ง',
+        desc: 'ถอดรหัสประเภทบุคคล (0–8), ภาค (1–9), จังหวัด (77 จังหวัด TH/EN), อำเภอ/เขต (927 แห่ง TH/EN หรือสำนักทะเบียนเทศบาล 51–99) และคำอธิบายแต่ละตำแหน่ง',
+        code: `import {
+  extractThaiIDInfo,
+  explainThaiID,
+  getProvinceName,
+  getDistrictName,
+  getRegionName,
+  getPersonTypeDescription,
+} from '@krizad/thai-id-helper';
 
 const info = extractThaiIDInfo('1100100123456');
-console.log(info.isValid);                // true/false
-console.log(info.personType);             // คำอธิบายประเภทบุคคล
-console.log(info.provinceCode);           // '10'
+console.log(info.regionName);             // 'กรุงเทพมหานคร ปริมณฑล และภาคกลางตอนบน'
 console.log(info.provinceName);           // 'กรุงเทพมหานคร'
-console.log(info.provinceNameEn);         // 'Bangkok'
-console.log(info.districtCode);           // '01'
-console.log(info.birthCertificateBookNo); // '00123'
-console.log(info.sequenceNo);             // '45'
-console.log(info.checkDigit);             // '6'
+console.log(info.districtName);           // 'พระนคร' (districtNameEn: 'Phra Nakhon')
+console.log(info.officeType);             // 'district' | 'municipality' | 'unknown'
+console.log(info.expectedCheckDigit);     // หลักตรวจสอบที่คำนวณได้จริง
 
-getProvinceName('14');       // 'พระนครศรีอยุธยา'
-getProvinceName('14', 'en'); // 'Phra Nakhon Si Ayutthaya'
-getProvinceName('33');       // 'ศรีสะเกษ'`,
+const segments = explainThaiID('1100100123456', 'th'); // 6 ส่วนพร้อมคำอธิบาย
+
+getRegionName('5', 'en');           // 'Upper Northern Region'
+getProvinceName('14', 'en');        // 'Phra Nakhon Si Ayutthaya'
+getDistrictName('5001');            // 'เมืองเชียงใหม่'
+getPersonTypeDescription('1');      // คำอธิบายประเภทบุคคล 1`,
       },
       {
         id: 'laser',
@@ -299,9 +318,9 @@ const thaiCitizenId = generateMockThaiID(1); // ขึ้นต้นด้ว�
     waiting: 'Waiting for input...',
     copy: 'Copy',
     copied: 'Copied',
-    extractTitle: 'Extracted Data from extractThaiIDInfo()',
+    extractTitle: 'Position-by-Position Meaning & Decoded Values — explainThaiID()',
     extractNote: (valid) =>
-      `Note: Displays the structural segments of the 13 digits (check-digit valid: ${valid ? 'true' : 'false'}).`,
+      `Decodes all 13 digits against official DOPA tables (region, 77 provinces, 927 districts, municipal offices, check digit valid: ${valid ? 'true' : 'false'}).`,
     extractPersonType: 'Person Type (Digit 1)',
     extractProvince: 'Province (Digits 2–3)',
     extractProvinceMissing: '· Unknown province code',
@@ -309,10 +328,15 @@ const thaiCitizenId = generateMockThaiID(1); // ขึ้นต้นด้ว�
     extractBook: 'Birth Certificate Book (Digits 6–10)',
     extractSequence: 'Sequence No. (Digits 11–12)',
     extractCheck: 'Check Digit (Digit 13)',
-    provinceLookupLabel: 'Look up province by 2-digit code — getProvinceName(code)',
-    provinceLookupPlaceholder: 'e.g. 10, 14, 50',
+    provinceLookupLabel: 'Lookup Provinces (77) & Districts (927) by DOPA Code',
+    provinceLookupPlaceholder: '2-digit province code e.g. 10, 14, 50',
     provinceNameLabel: 'Province Name (TH / EN)',
     provinceNameEmpty: 'Province code not found',
+    districtLookupLabel: 'getDistrictName(code)',
+    districtLookupPlaceholder: '4-digit district code e.g. 1001, 5001',
+    districtNameLabel: 'District / Khet Name (TH / EN)',
+    districtNameEmpty: 'District code not found (or municipal code 51–99)',
+    posPrefix: 'Pos',
     tryCode: 'Try code:',
     laserTitle: 'Laser ID Validation & Formatting (Back of Card)',
     laserDesc: 'Standard format XX0-XXXXXXX-XX (2 uppercase ASCII letters followed by 10 digits).',
@@ -367,24 +391,30 @@ maskThaiID('1-1001-00123-45-6'); // '1-1001-XXXXX-XX-6'`,
       },
       {
         id: 'extract',
-        title: 'Extract Metadata & Province Lookup',
-        desc: 'Read person type, DOPA province code, Thai province name (all 77 provinces), district code, and check digit.',
-        code: `import { extractThaiIDInfo, getProvinceName } from '@krizad/thai-id-helper';
+        title: 'Full Metadata Decoding & Position Explanations',
+        desc: 'Decode person type (0–8), region (1–9), all 77 provinces (TH/EN), all 927 districts (TH/EN) or municipal offices (51–99), and explain every digit position.',
+        code: `import {
+  extractThaiIDInfo,
+  explainThaiID,
+  getProvinceName,
+  getDistrictName,
+  getRegionName,
+  getPersonTypeDescription,
+} from '@krizad/thai-id-helper';
 
 const info = extractThaiIDInfo('1100100123456');
-console.log(info.isValid);                // true/false
-console.log(info.personType);             // Thai description of person type
-console.log(info.provinceCode);           // '10'
-console.log(info.provinceName);           // 'กรุงเทพมหานคร'
+console.log(info.regionNameEn);           // 'Bangkok, Metropolitan & Upper Central'
 console.log(info.provinceNameEn);         // 'Bangkok'
-console.log(info.districtCode);           // '01'
-console.log(info.birthCertificateBookNo); // '00123'
-console.log(info.sequenceNo);             // '45'
-console.log(info.checkDigit);             // '6'
+console.log(info.districtNameEn);         // 'Phra Nakhon'
+console.log(info.officeType);             // 'district' | 'municipality' | 'unknown'
+console.log(info.expectedCheckDigit);     // computed Modulus 11 check digit
 
-getProvinceName('14');       // 'พระนครศรีอยุธยา'
-getProvinceName('14', 'en'); // 'Phra Nakhon Si Ayutthaya'
-getProvinceName('33');       // 'ศรีสะเกษ'`,
+const segments = explainThaiID('1100100123456', 'en'); // 6 explained segments
+
+getRegionName('5', 'en');           // 'Upper Northern Region'
+getProvinceName('14', 'en');        // 'Phra Nakhon Si Ayutthaya'
+getDistrictName('5001', 'en');      // 'Mueang Chiang Mai'
+getPersonTypeDescription('1', 'en');`,
       },
       {
         id: 'laser',
@@ -417,6 +447,7 @@ function App() {
   const [inputValue, setInputValue] = useState(() => generateMockThaiID(1));
   const [selectedType, setSelectedType] = useState(0);
   const [provinceCodeInput, setProvinceCodeInput] = useState('10');
+  const [districtCodeInput, setDistrictCodeInput] = useState('1001');
   const [laserInput, setLaserInput] = useState('ME0-1234567-89');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -440,6 +471,7 @@ function App() {
     const formatted = hasValue ? formatThaiID(inputValue) : '';
     const masked = hasValue ? maskThaiID(inputValue) : '';
     const info = hasValue ? extractThaiIDInfo(inputValue) : null;
+    const segments = hasValue ? explainThaiID(inputValue, lang) : [];
 
     let parseStatus: { ok: true; value: string } | { ok: false; message: string } | null = null;
     if (hasValue) {
@@ -453,11 +485,13 @@ function App() {
       }
     }
 
-    return { hasValue, unformatted, isValid, isFormatted, formatted, masked, info, parseStatus };
-  }, [inputValue]);
+    return { hasValue, unformatted, isValid, isFormatted, formatted, masked, info, segments, parseStatus };
+  }, [inputValue, lang]);
 
   const provinceLookupName = useMemo(() => getProvinceName(provinceCodeInput.trim()), [provinceCodeInput]);
   const provinceLookupNameEn = useMemo(() => getProvinceName(provinceCodeInput.trim(), 'en'), [provinceCodeInput]);
+  const districtLookupName = useMemo(() => getDistrictName(districtCodeInput.trim()), [districtCodeInput]);
+  const districtLookupNameEn = useMemo(() => getDistrictName(districtCodeInput.trim(), 'en'), [districtCodeInput]);
   const laserResult = useMemo(() => {
     const hasValue = laserInput.trim().length > 0;
     return {
@@ -634,41 +668,42 @@ function App() {
             </div>
           </div>
 
-          {result.info && result.info.provinceCode && (
+          {result.info && result.segments.length === 6 && (
             <>
               <hr className="divider" />
               <h3 className="example-title mb-1">{c.extractTitle}</h3>
               <p className="example-desc">{c.extractNote(result.info.isValid)}</p>
-              <div className="output-grid-3">
-                <div className="output-box" style={{ gridColumn: '1 / -1' }}>
-                  <div className="output-label">{c.extractPersonType}</div>
-                  <div className="output-value plain">{result.info.personType}</div>
-                </div>
-                <div className="output-box">
-                  <div className="output-label">{c.extractProvince}</div>
-                  <div className="output-value plain">
-                    <span className="mono">{result.info.provinceCode}</span>{' '}
-                    {result.info.provinceName
-                      ? `· ${lang === 'en' ? `${result.info.provinceNameEn} (${result.info.provinceName})` : `${result.info.provinceName} (${result.info.provinceNameEn})`}`
-                      : c.extractProvinceMissing}
+
+              <div className="id-anatomy-bar" aria-label="Thai ID digit segments">
+                {result.segments.map((seg, idx) => (
+                  <div key={seg.position} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <div className={`id-seg-pill id-seg-${idx}`}>
+                      <span className="id-seg-digits">{seg.value}</span>
+                      <span className="id-seg-pos">
+                        {c.posPrefix} {seg.position}
+                      </span>
+                    </div>
+                    {(idx === 0 || idx === 2 || idx === 3 || idx === 4) && <span className="id-seg-dash">-</span>}
                   </div>
-                </div>
-                <div className="output-box">
-                  <div className="output-label">{c.extractDistrict}</div>
-                  <div className="output-value">{result.info.districtCode}</div>
-                </div>
-                <div className="output-box">
-                  <div className="output-label">{c.extractBook}</div>
-                  <div className="output-value">{result.info.birthCertificateBookNo}</div>
-                </div>
-                <div className="output-box">
-                  <div className="output-label">{c.extractSequence}</div>
-                  <div className="output-value">{result.info.sequenceNo}</div>
-                </div>
-                <div className="output-box">
-                  <div className="output-label">{c.extractCheck}</div>
-                  <div className="output-value">{result.info.checkDigit}</div>
-                </div>
+                ))}
+              </div>
+
+              <div className="anatomy-list">
+                {result.segments.map((seg, idx) => (
+                  <div key={seg.position} className="anatomy-row">
+                    <div className="anatomy-left">
+                      <span className="anatomy-pos">
+                        {c.posPrefix} {seg.position}
+                      </span>
+                      <span className={`anatomy-val id-seg-${idx}`}>{seg.value}</span>
+                    </div>
+                    <div>
+                      <div className="anatomy-title">{seg.label}</div>
+                      <div className="anatomy-decoded">{seg.decoded}</div>
+                      <div className="anatomy-meaning">{seg.meaning}</div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </>
           )}
@@ -708,6 +743,41 @@ function App() {
             <span className="chips-label">{c.tryCode}</span>
             {PROVINCE_PRESETS.map((code) => (
               <button key={code} type="button" className="chip mono" onClick={() => setProvinceCodeInput(code)}>
+                {code}
+              </button>
+            ))}
+          </div>
+
+          <div className="form-grid-2 mt-2" style={{ alignItems: 'end' }}>
+            <div className="field-group">
+              <label htmlFor="district-code-input" className="field-label">
+                {c.districtLookupPlaceholder}
+              </label>
+              <input
+                id="district-code-input"
+                type="text"
+                className="input mono"
+                value={districtCodeInput}
+                onChange={(e) => setDistrictCodeInput(e.target.value)}
+                maxLength={4}
+                placeholder="1001"
+              />
+            </div>
+            <div className="output-box">
+              <div className="output-label">{c.districtNameLabel}</div>
+              <div className={`output-value plain ${!districtLookupName ? 'muted' : ''}`}>
+                {districtLookupName
+                  ? lang === 'en'
+                    ? `${districtLookupNameEn} (${districtLookupName})`
+                    : `${districtLookupName} (${districtLookupNameEn})`
+                  : c.districtNameEmpty}
+              </div>
+            </div>
+          </div>
+          <div className="chips">
+            <span className="chips-label">{c.tryCode}</span>
+            {DISTRICT_PRESETS.map((code) => (
+              <button key={code} type="button" className="chip mono" onClick={() => setDistrictCodeInput(code)}>
                 {code}
               </button>
             ))}

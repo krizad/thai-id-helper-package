@@ -1,6 +1,6 @@
 {
   "name": "@krizad/thai-id-helper",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A comprehensive utility kit for validating, formatting, masking, and extracting information from Thai National ID cards.",
   "homepage": "https://krizad.github.io/thai-id-helper-package/",
   "main": "./dist/index.cjs",
