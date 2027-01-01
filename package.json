@@ -1,6 +1,6 @@
 {
   "name": "@krizad/thai-id-helper",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A comprehensive utility kit for validating, formatting, masking, and extracting information from Thai National ID cards.",
   "homepage": "https://krizad.github.io/thai-id-helper-package/",
   "main": "./dist/index.cjs",
@@ -39,7 +39,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
     "demo:dev": "npm --prefix demo run dev",
     "demo:build": "npm run build && npm --prefix demo run build"
   },

@@ -1,147 +1,162 @@
 # @krizad/thai-id-helper
 
-ชุดเครื่องมือ (Utility Kit) แบบครบวงจรสำหรับจัดการเลขประจำตัวประชาชนไทย รองรับการตรวจสอบความถูกต้อง (Validation), การจัดรูปแบบ (Formatting), การเซ็นเซอร์ข้อมูล (Masking สำหรับ PDPA), การสุ่มเลขสำหรับการทดสอบ (Mocking) และการดึงข้อมูลเชิงลึกจากเลขบัตร
+[![npm version](https://img.shields.io/npm/v/@krizad/thai-id-helper.svg)](https://www.npmjs.com/package/@krizad/thai-id-helper)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
+[![Live Demo](https://img.shields.io/badge/demo-interactive-2563eb.svg)](https://krizad.github.io/thai-id-helper-package/)
 
-🚀 **Live Demo:** [https://krizad.github.io/thai-id-helper-package/](https://krizad.github.io/thai-id-helper-package/)
+Zero-dependency TypeScript toolkit for validating, formatting, masking (PDPA), generating mock Thai National IDs, extracting 77-province metadata (TH/EN), and validating back-of-card Laser IDs.
 
-## 📦 การติดตั้ง (Installation)
+ชุดเครื่องมือ TypeScript แบบ zero-dependency สำหรับตรวจสอบเลขบัตรประชาชนไทย 13 หลัก จัดรูปแบบ เซ็นเซอร์ตามหลัก PDPA สุ่มเลขสำหรับทดสอบ แกะข้อมูลจังหวัด (ไทย/อังกฤษ ครบ 77 จังหวัด) และตรวจสอบเลขหลังบัตร (Laser ID)
 
-สามารถติดตั้งผ่าน Package Manager ที่คุณใช้งาน:
+---
+
+## Features / ความสามารถหลัก
+
+- **Validate & Parse** — Official Modulus 11 check-digit validation (`validateThaiID`) and branded `ThaiID` parser (`parseThaiID` / `ThaiIDError`)
+- **Format & Unformat** — Standard `X-XXXX-XXXXX-XX-X` pattern (`formatThaiID`, `unformatThaiID`, `isFormattedThaiID`), ignores hyphens and whitespace
+- **PDPA Masking** — Privacy-safe masking (`1-1001-XXXXX-XX-6`) via `maskThaiID`
+- **Metadata Extraction** — Person type, DOPA province code, Thai & English province names (all 77 provinces), district code, book no., sequence no., check digit (`extractThaiIDInfo`, `getProvinceName`)
+- **Laser ID Support** — Validate, format (`XX0-XXXXXXX-XX`), and normalize back-of-card Laser IDs (`validateLaserID`, `formatLaserID`, `unformatLaserID`)
+- **Mock Generator** — Generate mathematically valid IDs for tests/demos with optional person type 1–8 (`generateMockThaiID`)
+- **Dual ESM / CJS + Full TypeScript Types** — Zero runtime dependencies, tree-shakeable (`sideEffects: false`)
+
+## Installation / การติดตั้ง
 
 ```bash
+# npm
 npm install @krizad/thai-id-helper
-# หรือ
-yarn add @krizad/thai-id-helper
-# หรือ
+
+# pnpm
 pnpm add @krizad/thai-id-helper
+
+# yarn
+yarn add @krizad/thai-id-helper
 ```
 
-## 📝 ความหมายของเลขบัตรประจำตัวประชาชน 13 หลัก
+## Usage Examples / ตัวอย่างการใช้งาน
 
-เลขบัตรประจำตัวประชาชนไทย 13 หลัก มีความหมายซ่อนอยู่ แบ่งออกเป็น 5 ส่วนดังนี้ (รูปแบบ `X-XXXX-XXXXX-XX-X`):
-
-### เลขบัตรประชาชนหลักที่ 1
-
-เลขหลักนี้หมายถึงประเภทบุคคลค่ะ ซึ่งประเภทบุคคลแบ่งเป็น 8 ประเภทด้วยกัน มาดูกันค่ะว่ามีอะไรบ้าง
-
-- **เลข 1 :** คือคนที่เกิดและมีสัญชาติเป็นคนไทย และแจ้งเกิดภายในกำหนดเวลา คือภายใน 15 วันนับแต่เกิดตามที่กฎหมายกำหนด
-- **เลข 2 :** คือคนที่เกิดและมีสัญชาติไทย แต่แจ้งเกิดเกินกำหนดเวลาที่กำหนด คือไม่ได้แจ้งเกิดภายใน 15 วันนับแต่เกิดตามที่กฎหมายกำหนด
-- **เลข 3 :** คือคนไทยและคนต่างด้าวที่มีใบสำคัญประจำตัวคนต่างด้าว และมีชื่อในทะเบียนบ้านสมัยเริ่มแรก
-- **เลข 4 :** คือคนไทยและคนต่างด้าวที่มีใบสำคัญต่างด้าว แต่แจ้งย้ายเข้าโดยยังไม่มีเลขประจำตัวประชาชนตั้งแต่เริ่มแรก
-- **เลข 5 :** คือคนไทยที่ได้รับอนุมัติให้เพิ่มชื่อเข้าไปในทะเบียนบ้านจากการตกสำรวจ หรือเป็นกรณีที่มี 2 สัญชาติ
-- **เลข 6 :** คือคนที่ไม่ได้เข้าเมืองมาตามกฎหมาย หรือคนที่เข้าเมืองมาตามกฎหมายก็จริงแต่ยังไม่ได้สัญชาติไทยหรืออยู่ในลักษณะชั่วคราว
-- **เลข 7 :** คือบุตรของบุคคลประเภทที่ 6 ที่เกิดในประเทศไทย
-- **เลข 8 :** คือคนต่างด้าวที่อาศัยอยู่ในประเทศไทยอย่างถูกต้องตามกฎหมาย คนที่ได้รับใบสำคัญประจำตัวคนต่างด้าวหรือได้รับการแปลงสัญชาติเป็นสัญชาติไทยแล้ว
-
-### เลขบัตรประชาชนหลักที่ 2 - 5
-
-ตัวเลขหลักนี้บนบัตรประชาชนหมายถึงรหัสของสำนักทะเบียนที่ออกเลขประจำตัวประชาชนให้ค่ะ
-
-- **เลขหลักที่ 2 :** แสดงรหัสเขตการปกครองที่มีตั้งแต่ 1-9 ภาค
-- **เลขหลักที่ 3 :** หมายถึงจังหวัดที่อยู่ในภาคนั้น ๆ อีกที
-- **เลขหลักที่ 4-5 :** หมายถึงเขตหรืออำเภอในจังหวัดนั้น ๆ โดยเลขจะเริ่มตั้งแต่ 01 ไล่ลงไป ส่วนถ้าเป็นเขตเทศบาลจะไล่ตั้งแต่เลข 99 ย้อนลงมา
-
-### เลขบัตรประชาชนหลักที่ 6 - 10
-
-ตัวเลขหลักนี้บ่งบอกถึงกลุ่มของบุคคลแต่ประเภท โดยสำนักงานทะเบียนจะจัดกลุ่มเรียงไปตามลำดับ หรือถ้าเป็นเด็กเกิดใหม่จะหมายถึงเลขประจำตัวในเล่มที่ของสูติบัตรตามที่ใบแจ้งเกิดที่อำเภอออกให้ คือเลขประจำตัวในทะเบียนบ้านนั่นแหละค่ะ
-
-### เลขบัตรประชาชนหลักที่ 11 - 12
-
-เลขบัตรประชาชนหลักนี้หมายถึงลำดับที่ของบุคคลในแต่ละกลุ่มประเภท ซึ่งเป็นการจัดลำดับว่าคุณเป็นคนที่เท่าไหร่ในกลุ่มของบุคคลนั้น ๆ อีกทีค่ะ
-
-### เลขบัตรประชาชนหลักที่ 13
-
-ส่วนเลขบัตรประชาชนหลักที่ 13 นี้จะเป็นตัวเลขที่ตรวจสอบความถูกต้องของเลขบัตรประชาชนทั้ง 12 หลักก่อนหน้า โดยตัวเลขหลักที่ 13 จะมาจากการคำนวณโดยใช้หลักการเลขคณิตโมดูลาร์ อ่านต่อได้ที่ <https://www.wongnai.com/articles/meaning-of-id-card-number?ref=ct>
-
-## 🚀 ความสามารถ (Features)
-
-- **ตรวจสอบความถูกต้อง (Validate):** ตรวจสอบว่าเลขบัตรประชาชนถูกต้องตามหลักคณิตศาสตร์ (Check Digit) หรือไม่
-- **จัดรูปแบบ (Format):** เติมเครื่องหมายขีด (-) คั่นให้อ่านง่าย เช่น `1-1001-00123-45-6`
-- **เซ็นเซอร์ข้อมูล (Masking):** ปิดบังตัวเลขบางส่วนเพื่อความปลอดภัยและปฏิบัติตามกฎหมาย PDPA เช่น `1-1001-XXXXX-XX-6`
-- **สุ่มเลขทดสอบ (Generator):** สร้างเลขบัตรประชาชนจำลองที่ถูกต้องตามหลักคณิตศาสตร์ สำหรับใช้ในการทดสอบระบบ
-- **ดึงข้อมูล (Extractor):** แกะข้อมูลจากเลขบัตร เช่น ประเภทบุคคล, รหัสจังหวัดที่แจ้งเกิด, และรหัสอำเภอ
-
-## 📖 วิธีการใช้งาน (Usage & Examples)
-
-### 1. การตรวจสอบเลขบัตรประชาชน (`validateThaiID`)
-
-ฟังก์ชันนี้จะคืนค่าเป็น `boolean` (`true` ถ้าเลขถูกต้อง, `false` ถ้าไม่ถูกต้อง)
+### 1. Validate & Strict Parse (`validateThaiID`, `parseThaiID`)
 
 ```typescript
-import { validateThaiID } from '@krizad/thai-id-helper';
+import { validateThaiID, parseThaiID, ThaiIDError } from '@krizad/thai-id-helper';
 
-const isValid1 = validateThaiID('1100100123456');
-console.log(isValid1); // true หรือ false ขึ้นอยู่กับเลข
+validateThaiID('1-1001-00123-45-6'); // true or false (ignores hyphens & spaces)
 
-const isValid2 = validateThaiID('1-1001-00123-45-6'); // รองรับรูปแบบที่มีขีดคั่นด้วย
-console.log(isValid2); // true หรือ false
+try {
+  const safeId = parseThaiID('1100100123456'); // branded ThaiID type
+  console.log('Valid ID:', safeId);
+} catch (error) {
+  if (error instanceof ThaiIDError) {
+    console.error('Invalid Thai ID:', error.message);
+  }
+}
 ```
 
-### 2. การจัดรูปแบบเลขบัตรประชาชน (`formatThaiID`)
-
-ฟังก์ชันนี้จะรับเลข 13 หลัก (มีขีดหรือไม่มีก็ได้) แล้วคืนค่าเป็นสตริงที่มีขีดคั่นในรูปแบบที่ถูกต้อง
+### 2. Format, Unformat & Mask for PDPA (`formatThaiID`, `unformatThaiID`, `isFormattedThaiID`, `maskThaiID`)
 
 ```typescript
-import { formatThaiID } from '@krizad/thai-id-helper';
+import { formatThaiID, unformatThaiID, isFormattedThaiID, maskThaiID } from '@krizad/thai-id-helper';
 
-const formatted = formatThaiID('1100100123456');
-console.log(formatted); // '1-1001-00123-45-6'
+formatThaiID('1100100123456');          // '1-1001-00123-45-6'
+unformatThaiID('1-1001-00123-45-6');    // '1100100123456'
+isFormattedThaiID('1-1001-00123-45-6'); // true
+maskThaiID('1100100123456');            // '1-1001-XXXXX-XX-6'
 ```
 
-### 3. การเซ็นเซอร์เลขบัตรประชาชน (`maskThaiID`)
-
-เพื่อป้องกันข้อมูลส่วนบุคคลหลุดรอดและรองรับ PDPA ฟังก์ชันนี้จะเซ็นเซอร์เลข 7 หลักตรงกลาง
+### 3. Extract Metadata & Province Lookup (`extractThaiIDInfo`, `getProvinceName`)
 
 ```typescript
-import { maskThaiID } from '@krizad/thai-id-helper';
-
-const masked = maskThaiID('1100100123456');
-console.log(masked); // '1-1001-XXXXX-XX-6'
-```
-
-### 4. การสุ่มเลขบัตรประชาชนจำลอง (`generateMockThaiID`)
-
-มีประโยชน์มากสำหรับการเขียน Automated Tests หรือ Mock Data
-
-```typescript
-import { generateMockThaiID } from '@krizad/thai-id-helper';
-
-const mockId = generateMockThaiID();
-console.log(mockId); // เช่น '3849175320185' (รับประกันว่าเป็นเลขที่ validate ผ่านแน่นอน)
-```
-
-### 5. การดึงข้อมูลเชิงลึกจากเลขบัตรประชาชน (`extractThaiIDInfo`)
-
-ฟังก์ชันนี้ช่วยแกะข้อมูลที่ซ่อนอยู่ในเลข 13 หลัก คืนค่าออกมาเป็น Object พร้อมคำอธิบาย
-
-```typescript
-import { extractThaiIDInfo } from '@krizad/thai-id-helper';
+import { extractThaiIDInfo, getProvinceName } from '@krizad/thai-id-helper';
 
 const info = extractThaiIDInfo('1100100123456');
-console.log(info);
-/* Output:
-{ 
-  isValid: true, 
-  personType: 'คนที่เกิดและมีสัญชาติเป็นคนไทย และแจ้งเกิดภายในกำหนดเวลา', 
+/*
+{
+  isValid: true | false,
+  personType: 'คนที่เกิดและมีสัญชาติเป็นคนไทย และแจ้งเกิดภายในกำหนดเวลา',
   provinceCode: '10',
   provinceName: 'กรุงเทพมหานคร',
+  provinceNameEn: 'Bangkok',
   districtCode: '01',
   birthCertificateBookNo: '00123',
   sequenceNo: '45',
   checkDigit: '6'
 }
 */
+
+getProvinceName('14');       // 'พระนครศรีอยุธยา'
+getProvinceName('14', 'en'); // 'Phra Nakhon Si Ayutthaya'
+getProvinceName('33');       // 'ศรีสะเกษ'
 ```
 
-### 6. ฟังก์ชันเสริมอื่น ๆ
+### 4. Back-of-Card Laser ID (`validateLaserID`, `formatLaserID`, `unformatLaserID`)
 
-- `unformatThaiID(id)` — ลบขีดและช่องว่างออกจากเลขบัตร
-- `isFormattedThaiID(id)` — ตรวจสอบว่าอยู่ในรูปแบบ `X-XXXX-XXXXX-XX-X` หรือไม่
-- `parseThaiID(id)` — ตรวจสอบและคืนค่า branded type `ThaiID` หรือโยน `ThaiIDError`
-- `getProvinceName(provinceCode)` — ค้นหาชื่อจังหวัดภาษาไทยจากรหัส 2 หลัก (ครบทั้ง 77 จังหวัดตามรหัสกรมการปกครอง)
+```typescript
+import { validateLaserID, formatLaserID, unformatLaserID } from '@krizad/thai-id-helper';
 
-> **Requirements:** Node.js `>=18`
+validateLaserID('ME0-1234567-89'); // true
+validateLaserID('me0 1234567 89'); // true
+formatLaserID('me0123456789');     // 'ME0-1234567-89'
+unformatLaserID('me0-1234567-89'); // 'ME0123456789'
+```
 
-## 📄 ใบอนุญาต (License)
+### 5. Mock ID Generator (`generateMockThaiID`)
 
-MIT License
+```typescript
+import { generateMockThaiID } from '@krizad/thai-id-helper';
+
+const anyMockId = generateMockThaiID();      // random first digit 1–8
+const citizenMockId = generateMockThaiID(1); // starts with 1
+```
+
+## API Reference
+
+| Function / Export | Description (EN / TH) |
+| --- | --- |
+| `validateThaiID(id: string): boolean` | Validate 13-digit check digit (Modulus 11) / ตรวจสอบสูตรเลขบัตร 13 หลัก |
+| `parseThaiID(id: string): ThaiID` | Return branded `ThaiID` or throw `ThaiIDError` / แปลงเป็น `ThaiID` หรือโยน error |
+| `formatThaiID(id: string): string` | Format as `X-XXXX-XXXXX-XX-X` / จัดรูปแบบใส่ขีด |
+| `unformatThaiID(id: string): string` | Strip hyphens and whitespace / ลบขีดและช่องว่าง |
+| `isFormattedThaiID(id: string): boolean` | Check `X-XXXX-XXXXX-XX-X` pattern / ตรวจว่ามีขีดครบหรือไม่ |
+| `maskThaiID(id: string): string` | Mask middle 7 digits for PDPA / เซ็นเซอร์ตามหลัก PDPA |
+| `generateMockThaiID(firstDigit?: number): string` | Generate valid mock ID (type 1–8) / สุ่มเลขบัตรที่ผ่านสูตร |
+| `extractThaiIDInfo(id: string): ThaiIDInfo` | Extract structural info + TH/EN province name / แกะข้อมูลจากเลขบัตร |
+| `getProvinceName(code: string, lang?: 'th' \| 'en'): string` | Lookup province name from 2-digit DOPA code / ค้นหาชื่อจังหวัด (ไทย/อังกฤษ) |
+| `validateLaserID(laserId: string): boolean` | Validate Laser ID (`XX0-XXXXXXX-XX`) / ตรวจสอบเลขหลังบัตร |
+| `formatLaserID(laserId: string): string` | Format Laser ID uppercase with hyphens / จัดรูปแบบเลขหลังบัตร |
+| `unformatLaserID(laserId: string): string` | Strip hyphens/spaces and uppercase / ลบขีดและแปลงเป็นตัวพิมพ์ใหญ่ |
+| `ThaiID` / `ThaiIDInfo` / `ThaiIDError` | Exported TypeScript types and custom error class |
+
+## 13-Digit ID & Laser ID Structure / โครงสร้างเลขบัตร
+
+| Segment | Meaning (EN) | ความหมาย (TH) |
+| --- | --- | --- |
+| Digit `1` | Person type (1–8) | ประเภทบุคคล (1–8) |
+| Digits `2–3` | DOPA province code (77 provinces) | รหัสจังหวัดตามกรมการปกครอง |
+| Digits `4–5` | District / Amphoe / Khet code | รหัสอำเภอ / เขต |
+| Digits `6–10` | Birth certificate book / group no. | เลขที่เล่มสูติบัตร / กลุ่มบุคคล |
+| Digits `11–12` | Sequence number | ลำดับที่ในกลุ่ม |
+| Digit `13` | Modulus 11 check digit | หลักตรวจสอบความถูกต้อง |
+| Back (`XX0-XXXXXXX-XX`) | 2 ASCII letters + 10 digits (Laser ID) | เลขหลังบัตรประชาชน (Laser ID) |
+
+## Releasing to npm (Trusted Publishing / OIDC)
+
+Create a matching `vX.Y.Z` tag on `main`, then run **Actions → Publish Package → Run workflow** with `release_tag` set to `vX.Y.Z`. No `NPM_TOKEN` is required once [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) is configured:
+
+- Provider: **GitHub Actions**
+- Organization or user: `krizad`
+- Repository: `thai-id-helper-package`
+- Workflow filename: `publish.yml`
+- Allowed actions: enable **`npm publish`**
+
+## KriZad Thai Helpers Suite
+
+| Package | Description | Demo |
+| --- | --- | --- |
+| [`@krizad/thai-id-helper`](https://www.npmjs.com/package/@krizad/thai-id-helper) | Thai National ID & Laser ID validator, formatter, PDPA masker, and metadata extractor | [Live Demo](https://krizad.github.io/thai-id-helper-package/) |
+| [`@krizad/thai-address-helper`](https://www.npmjs.com/package/@krizad/thai-address-helper) | Prefix-aware Thai address search, cascading dropdowns, and zipcode reverse lookup | [Live Demo](https://krizad.github.io/thai-address-helper-package/) |
+| [`@krizad/thai-financial-holiday-helper`](https://www.npmjs.com/package/@krizad/thai-financial-holiday-helper) | BOT Thai financial institution holidays, business-day math, and live feed loader | [Live Demo](https://krizad.github.io/thai-financial-holiday-helper-package/) |
+
+## License
+
+[MIT](LICENSE)

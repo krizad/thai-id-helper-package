@@ -1,0 +1,87 @@
+name: Publish Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Stable tag to publish (e.g. v1.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: thai-id-helper-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main with tags
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js for npm Trusted Publishing
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Validate release tag and registry version
+        id: release
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Release tag must be a stable version in the form vX.Y.Z." >&2
+            exit 1
+          fi
+          commit="$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")"
+          if ! git merge-base --is-ancestor "$commit" HEAD; then
+            echo "Release tag must point to a commit reachable from main." >&2
+            exit 1
+          fi
+          git checkout --detach "$commit"
+          if [[ "$(node -p 'require("./package.json").name')" != '@krizad/thai-id-helper' ||
+                "$(node -p 'require("./package.json").version')" != "${RELEASE_TAG#v}" ]]; then
+            echo "The package name or version does not match the requested release." >&2
+            exit 1
+          fi
+          latest="$(npm view @krizad/thai-id-helper@latest version --json --registry=https://registry.npmjs.org)"
+          node - "${RELEASE_TAG#v}" "$latest" >> "$GITHUB_OUTPUT" <<'JS'
+          const [candidate, rawLatest] = process.argv.slice(2);
+          const latest = JSON.parse(rawLatest);
+          const stable = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+          if (typeof latest !== 'string' || !stable.test(latest)) {
+            throw new Error('Unable to verify a stable latest version on npm.');
+          }
+          const next = candidate.split('.').map(BigInt);
+          const current = latest.split('.').map(BigInt);
+          const index = next.findIndex((part, i) => part !== current[i]);
+          if (index === -1) {
+            console.error('This version is already npm latest; nothing to publish.');
+            console.log('publish=false');
+          } else if (next[index] < current[index]) {
+            throw new Error('Refusing to publish a version older than npm latest.');
+          } else {
+            console.log('publish=true');
+          }
+          JS
+
+      - name: Install dependencies
+        if: steps.release.outputs.publish == 'true'
+        run: npm ci
+
+      - name: Publish with OIDC
+        if: steps.release.outputs.publish == 'true'
+        run: npm publish --access public

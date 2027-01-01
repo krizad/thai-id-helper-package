@@ -93,6 +93,86 @@ const PROVINCE_MAP: Record<string, string> = {
   '96': 'นราธิวาส',
 };
 
+const PROVINCE_MAP_EN: Record<string, string> = {
+  '10': 'Bangkok',
+  '11': 'Samut Prakan',
+  '12': 'Nonthaburi',
+  '13': 'Pathum Thani',
+  '14': 'Phra Nakhon Si Ayutthaya',
+  '15': 'Ang Thong',
+  '16': 'Lopburi',
+  '17': 'Sing Buri',
+  '18': 'Chai Nat',
+  '19': 'Saraburi',
+  '20': 'Chon Buri',
+  '21': 'Rayong',
+  '22': 'Chanthaburi',
+  '23': 'Trat',
+  '24': 'Chachoengsao',
+  '25': 'Prachin Buri',
+  '26': 'Nakhon Nayok',
+  '27': 'Sa Kaeo',
+  '30': 'Nakhon Ratchasima',
+  '31': 'Buri Ram',
+  '32': 'Surin',
+  '33': 'Si Sa Ket',
+  '34': 'Ubon Ratchathani',
+  '35': 'Yasothon',
+  '36': 'Chaiyaphum',
+  '37': 'Amnat Charoen',
+  '38': 'Bueng Kan',
+  '39': 'Nong Bua Lam Phu',
+  '40': 'Khon Kaen',
+  '41': 'Udon Thani',
+  '42': 'Loei',
+  '43': 'Nong Khai',
+  '44': 'Maha Sarakham',
+  '45': 'Roi Et',
+  '46': 'Kalasin',
+  '47': 'Sakon Nakhon',
+  '48': 'Nakhon Phanom',
+  '49': 'Mukdahan',
+  '50': 'Chiang Mai',
+  '51': 'Lamphun',
+  '52': 'Lampang',
+  '53': 'Uttaradit',
+  '54': 'Phrae',
+  '55': 'Nan',
+  '56': 'Phayao',
+  '57': 'Chiang Rai',
+  '58': 'Mae Hong Son',
+  '60': 'Nakhon Sawan',
+  '61': 'Uthai Thani',
+  '62': 'Kamphaeng Phet',
+  '63': 'Tak',
+  '64': 'Sukhothai',
+  '65': 'Phitsanulok',
+  '66': 'Phichit',
+  '67': 'Phetchabun',
+  '70': 'Ratchaburi',
+  '71': 'Kanchanaburi',
+  '72': 'Suphan Buri',
+  '73': 'Nakhon Pathom',
+  '74': 'Samut Sakhon',
+  '75': 'Samut Songkhram',
+  '76': 'Phetchaburi',
+  '77': 'Prachuap Khiri Khan',
+  '80': 'Nakhon Si Thammarat',
+  '81': 'Krabi',
+  '82': 'Phangnga',
+  '83': 'Phuket',
+  '84': 'Surat Thani',
+  '85': 'Ranong',
+  '86': 'Chumphon',
+  '90': 'Songkhla',
+  '91': 'Satun',
+  '92': 'Trang',
+  '93': 'Phatthalung',
+  '94': 'Pattani',
+  '95': 'Yala',
+  '96': 'Narathiwat',
+};
+
 // ─── Internal Helpers ─────────────────────────────────────────────────────────
 
 function cleanID(id: string): string {
@@ -101,6 +181,7 @@ function cleanID(id: string): string {
 
 const THAI_ID_REGEX = /^\d{13}$/;
 const THAI_ID_FORMATTED_REGEX = /^\d{1}-\d{4}-\d{5}-\d{2}-\d{1}$/;
+const LASER_ID_REGEX = /^[A-Z]{2}\d{10}$/;
 
 // ─── Interface ────────────────────────────────────────────────────────────────
 
@@ -109,6 +190,7 @@ export interface ThaiIDInfo {
   personType: string;
   provinceCode: string;
   provinceName: string;
+  provinceNameEn: string;
   districtCode: string;
   birthCertificateBookNo: string;
   sequenceNo: string;
@@ -252,6 +334,7 @@ export function extractThaiIDInfo(id: string): ThaiIDInfo {
       personType: 'Unknown',
       provinceCode: '',
       provinceName: '',
+      provinceNameEn: '',
       districtCode: '',
       birthCertificateBookNo: '',
       sequenceNo: '',
@@ -275,6 +358,7 @@ export function extractThaiIDInfo(id: string): ThaiIDInfo {
 
   const provinceCode = cleaned.substring(1, 3);
   const provinceName = PROVINCE_MAP[provinceCode] ?? '';
+  const provinceNameEn = PROVINCE_MAP_EN[provinceCode] ?? '';
   const districtCode = cleaned.substring(3, 5);
   const birthCertificateBookNo = cleaned.substring(5, 10);
   const sequenceNo = cleaned.substring(10, 12);
@@ -285,6 +369,7 @@ export function extractThaiIDInfo(id: string): ThaiIDInfo {
     personType,
     provinceCode,
     provinceName,
+    provinceNameEn,
     districtCode,
     birthCertificateBookNo,
     sequenceNo,
@@ -296,9 +381,44 @@ export function extractThaiIDInfo(id: string): ThaiIDInfo {
 
 /**
  * ค้นหาชื่อจังหวัดจากรหัสจังหวัด (หลักที่ 2-3 ของเลขบัตรประชาชน)
- * @param provinceCode - รหัสจังหวัด 2 หลัก (เช่น "10" = กรุงเทพมหานคร)
- * @returns ชื่อจังหวัดในภาษาไทย หรือ empty string ถ้าไม่พบรหัสจังหวัด
+ * @param provinceCode - รหัสจังหวัด 2 หลัก (เช่น "10" = กรุงเทพมหานคร / "Bangkok")
+ * @param lang - ภาษาที่ต้องการคืนค่า: `'th'` (ค่าเริ่มต้น) หรือ `'en'`
+ * @returns ชื่อจังหวัด หรือ empty string ถ้าไม่พบรหัสจังหวัด
  */
-export function getProvinceName(provinceCode: string): string {
-  return PROVINCE_MAP[provinceCode] ?? '';
+export function getProvinceName(provinceCode: string, lang: 'th' | 'en' = 'th'): string {
+  return lang === 'en' ? (PROVINCE_MAP_EN[provinceCode] ?? '') : (PROVINCE_MAP[provinceCode] ?? '');
+}
+
+// ─── 10. Laser ID (เลขหลังบัตรประชาชน) ──────────────────────────────────────
+
+/**
+ * ลบขีดและช่องว่างออกจากเลขหลังบัตรประชาชน (Laser ID) และแปลงเป็นตัวพิมพ์ใหญ่
+ * ตัวอย่าง: "me0-1234567-89" -> "ME0123456789"
+ * @param laserId - เลขหลังบัตรประชาชนที่อาจมีขีดหรือช่องว่าง
+ * @returns เลขหลังบัตร 12 ตัวอักษร (ตัวพิมพ์ใหญ่ ไม่มีขีด)
+ */
+export function unformatLaserID(laserId: string): string {
+  return laserId.replace(/[-\s]/g, '').toUpperCase();
+}
+
+/**
+ * ตรวจสอบรูปแบบเลขหลังบัตรประชาชน (Laser ID: XX0-XXXXXXX-XX)
+ * ต้องขึ้นต้นด้วยตัวอักษรภาษาอังกฤษ A-Z 2 ตัว ตามด้วยตัวเลข 10 หลัก
+ * @param laserId - เลขหลังบัตรประชาชน (มีขีด/ช่องว่างหรือไม่มีก็ได้ รองรับตัวพิมพ์เล็ก)
+ * @returns `true` ถ้ารูปแบบถูกต้อง, `false` ถ้าไม่ถูกต้อง
+ */
+export function validateLaserID(laserId: string): boolean {
+  return LASER_ID_REGEX.test(unformatLaserID(laserId));
+}
+
+/**
+ * จัดรูปแบบเลขหลังบัตรประชาชน (Laser ID) เป็นมาตรฐาน XX0-XXXXXXX-XX (ตัวพิมพ์ใหญ่)
+ * ตัวอย่าง: "me0123456789" -> "ME0-1234567-89"
+ * @param laserId - เลขหลังบัตรประชาชน 12 ตัวอักษร
+ * @returns เลขหลังบัตรที่จัดรูปแบบแล้ว หรือคืนค่าเดิมถ้ารูปแบบไม่ถูกต้อง
+ */
+export function formatLaserID(laserId: string): string {
+  const cleaned = unformatLaserID(laserId);
+  if (!LASER_ID_REGEX.test(cleaned)) return laserId;
+  return `${cleaned.slice(0, 3)}-${cleaned.slice(3, 10)}-${cleaned.slice(10, 12)}`;
 }

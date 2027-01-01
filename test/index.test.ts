@@ -9,6 +9,9 @@ import {
   parseThaiID,
   extractThaiIDInfo,
   getProvinceName,
+  validateLaserID,
+  formatLaserID,
+  unformatLaserID,
   ThaiIDError,
 } from '../src/index';
 
@@ -270,8 +273,65 @@ describe('Thai ID Kit', () => {
 
     it('should return empty string for unknown codes', () => {
       expect(getProvinceName('99')).toBe('');
+      expect(getProvinceName('99', 'en')).toBe('');
       expect(getProvinceName('')).toBe('');
       expect(getProvinceName('aa')).toBe('');
+    });
+
+    it('should return unique English province names for all 77 DOPA codes', () => {
+      const codes = [
+        '10', '11', '12', '13', '14', '15', '16', '17', '18', '19',
+        '20', '21', '22', '23', '24', '25', '26', '27',
+        '30', '31', '32', '33', '34', '35', '36', '37', '38', '39',
+        '40', '41', '42', '43', '44', '45', '46', '47', '48', '49',
+        '50', '51', '52', '53', '54', '55', '56', '57', '58',
+        '60', '61', '62', '63', '64', '65', '66', '67',
+        '70', '71', '72', '73', '74', '75', '76', '77',
+        '80', '81', '82', '83', '84', '85', '86',
+        '90', '91', '92', '93', '94', '95', '96',
+      ];
+      expect(getProvinceName('10', 'en')).toBe('Bangkok');
+      expect(getProvinceName('14', 'en')).toBe('Phra Nakhon Si Ayutthaya');
+      expect(getProvinceName('15', 'en')).toBe('Ang Thong');
+      expect(getProvinceName('33', 'en')).toBe('Si Sa Ket');
+      expect(getProvinceName('73', 'en')).toBe('Nakhon Pathom');
+
+      const names = codes.map((c) => getProvinceName(c, 'en'));
+      expect(names.every((n) => n.length > 0)).toBe(true);
+      expect(new Set(names).size).toBe(77);
+    });
+  });
+
+  describe('extractThaiIDInfo provinceNameEn', () => {
+    it('should include provinceNameEn matching getProvinceName(code, "en")', () => {
+      const id = generateMockThaiID(1);
+      const info = extractThaiIDInfo(id);
+      expect(info.provinceNameEn).toBe(getProvinceName(info.provinceCode, 'en'));
+      expect(extractThaiIDInfo('123').provinceNameEn).toBe('');
+    });
+  });
+
+  describe('Laser ID helpers', () => {
+    it('should validate valid Laser IDs with or without hyphens, spaces, and lowercase', () => {
+      expect(validateLaserID('ME0-1234567-89')).toBe(true);
+      expect(validateLaserID('ME0123456789')).toBe(true);
+      expect(validateLaserID('me0 1234567 89')).toBe(true);
+    });
+
+    it('should reject invalid Laser IDs', () => {
+      expect(validateLaserID('')).toBe(false);
+      expect(validateLaserID('123456789012')).toBe(false);
+      expect(validateLaserID('M00-1234567-89')).toBe(false);
+      expect(validateLaserID('MEO-1234567-89')).toBe(false);
+      expect(validateLaserID('ME0-123456-89')).toBe(false);
+      expect(validateLaserID('ME0-1234567-890')).toBe(false);
+    });
+
+    it('should format and unformat Laser IDs cleanly', () => {
+      expect(formatLaserID('me0123456789')).toBe('ME0-1234567-89');
+      expect(formatLaserID('ME0 1234567 89')).toBe('ME0-1234567-89');
+      expect(formatLaserID('invalid')).toBe('invalid');
+      expect(unformatLaserID('me0-1234567-89')).toBe('ME0123456789');
     });
   });
 

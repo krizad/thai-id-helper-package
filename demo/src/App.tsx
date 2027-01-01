@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   extractThaiIDInfo,
+  formatLaserID,
   formatThaiID,
   generateMockThaiID,
   getProvinceName,
@@ -8,7 +9,9 @@ import {
   maskThaiID,
   parseThaiID,
   ThaiIDError,
+  unformatLaserID,
   unformatThaiID,
+  validateLaserID,
   validateThaiID,
 } from '@krizad/thai-id-helper';
 import { DemoLayout, useDemoLang, type DemoLang } from './components/DemoLayout';
@@ -57,6 +60,17 @@ const COPY: Record<
     provinceNameLabel: string;
     provinceNameEmpty: string;
     tryCode: string;
+    laserTitle: string;
+    laserDesc: string;
+    laserLabel: string;
+    laserPlaceholder: string;
+    laserValidBadge: string;
+    laserInvalidBadge: string;
+    laserPresetValid: string;
+    laserPresetLower: string;
+    laserPresetInvalid: string;
+    labelFormatLaser: string;
+    labelUnformatLaser: string;
     examplesTitle: string;
     examplesDesc: string;
     examples: { id: string; title: string; desc: string; code: string }[];
@@ -124,9 +138,20 @@ const COPY: Record<
     extractCheck: 'หลักตรวจสอบ (หลักที่ 13)',
     provinceLookupLabel: 'ทดลองค้นหาจังหวัดจากรหัส 2 หลัก — getProvinceName(code)',
     provinceLookupPlaceholder: 'เช่น 10, 14, 50',
-    provinceNameLabel: 'ชื่อจังหวัด',
+    provinceNameLabel: 'ชื่อจังหวัด (TH / EN)',
     provinceNameEmpty: 'ไม่พบรหัสจังหวัดนี้',
     tryCode: 'ลองกดรหัส:',
+    laserTitle: 'ตรวจสอบและจัดรูปแบบเลขหลังบัตร (Laser ID)',
+    laserDesc: 'รูปแบบมาตรฐาน XX0-XXXXXXX-XX (ตัวอักษรภาษาอังกฤษ 2 ตัว + ตัวเลข 10 หลัก)',
+    laserLabel: 'เลขหลังบัตรประชาชน (Laser ID)',
+    laserPlaceholder: 'เช่น ME0-1234567-89 หรือ me0123456789',
+    laserValidBadge: '✓ validateLaserID: รูปแบบถูกต้อง',
+    laserInvalidBadge: '✗ validateLaserID: รูปแบบไม่ถูกต้อง',
+    laserPresetValid: 'ME0-1234567-89',
+    laserPresetLower: 'ab0123456789 (พิมพ์เล็ก)',
+    laserPresetInvalid: 'M00-1234567-89 (ผิด)',
+    labelFormatLaser: 'formatLaserID()',
+    labelUnformatLaser: 'unformatLaserID()',
     examplesTitle: 'ตัวอย่างการใช้งานโค้ดครบทุกฟังก์ชัน',
     examplesDesc: 'คัดลอกไปใช้งานในโปรเจกต์ TypeScript หรือ JavaScript ได้ทันที',
     examples: [
@@ -178,13 +203,26 @@ console.log(info.isValid);                // true/false
 console.log(info.personType);             // คำอธิบายประเภทบุคคล
 console.log(info.provinceCode);           // '10'
 console.log(info.provinceName);           // 'กรุงเทพมหานคร'
+console.log(info.provinceNameEn);         // 'Bangkok'
 console.log(info.districtCode);           // '01'
 console.log(info.birthCertificateBookNo); // '00123'
 console.log(info.sequenceNo);             // '45'
 console.log(info.checkDigit);             // '6'
 
-getProvinceName('14'); // 'พระนครศรีอยุธยา'
-getProvinceName('33'); // 'ศรีสะเกษ'`,
+getProvinceName('14');       // 'พระนครศรีอยุธยา'
+getProvinceName('14', 'en'); // 'Phra Nakhon Si Ayutthaya'
+getProvinceName('33');       // 'ศรีสะเกษ'`,
+      },
+      {
+        id: 'laser',
+        title: 'ตรวจสอบและจัดรูปแบบเลขหลังบัตร (Laser ID)',
+        desc: 'ตรวจรูปแบบเลขหลังบัตร XX0-XXXXXXX-XX (รองรับขีด ช่องว่าง และตัวพิมพ์เล็ก) พร้อมจัดรูปแบบให้เป็นตัวพิมพ์ใหญ่มาตรฐาน',
+        code: `import { validateLaserID, formatLaserID, unformatLaserID } from '@krizad/thai-id-helper';
+
+validateLaserID('ME0-1234567-89'); // true
+validateLaserID('me0 1234567 89'); // true
+formatLaserID('me0123456789');     // 'ME0-1234567-89'
+unformatLaserID('me0-1234567-89'); // 'ME0123456789'`,
       },
       {
         id: 'mock',
@@ -259,9 +297,20 @@ const thaiCitizenId = generateMockThaiID(1); // ขึ้นต้นด้ว�
     extractCheck: 'Check Digit (Digit 13)',
     provinceLookupLabel: 'Look up province by 2-digit code — getProvinceName(code)',
     provinceLookupPlaceholder: 'e.g. 10, 14, 50',
-    provinceNameLabel: 'Province Name (TH)',
+    provinceNameLabel: 'Province Name (TH / EN)',
     provinceNameEmpty: 'Province code not found',
     tryCode: 'Try code:',
+    laserTitle: 'Laser ID Validation & Formatting (Back of Card)',
+    laserDesc: 'Standard format XX0-XXXXXXX-XX (2 uppercase ASCII letters followed by 10 digits).',
+    laserLabel: 'Laser ID',
+    laserPlaceholder: 'e.g. ME0-1234567-89 or me0123456789',
+    laserValidBadge: '✓ validateLaserID: valid',
+    laserInvalidBadge: '✗ validateLaserID: invalid',
+    laserPresetValid: 'ME0-1234567-89',
+    laserPresetLower: 'ab0123456789 (lowercase)',
+    laserPresetInvalid: 'M00-1234567-89 (invalid)',
+    labelFormatLaser: 'formatLaserID()',
+    labelUnformatLaser: 'unformatLaserID()',
     examplesTitle: 'Complete Code Examples',
     examplesDesc: 'Copy and paste directly into your TypeScript or JavaScript project.',
     examples: [
@@ -313,13 +362,26 @@ console.log(info.isValid);                // true/false
 console.log(info.personType);             // Thai description of person type
 console.log(info.provinceCode);           // '10'
 console.log(info.provinceName);           // 'กรุงเทพมหานคร'
+console.log(info.provinceNameEn);         // 'Bangkok'
 console.log(info.districtCode);           // '01'
 console.log(info.birthCertificateBookNo); // '00123'
 console.log(info.sequenceNo);             // '45'
 console.log(info.checkDigit);             // '6'
 
-getProvinceName('14'); // 'พระนครศรีอยุธยา'
-getProvinceName('33'); // 'ศรีสะเกษ'`,
+getProvinceName('14');       // 'พระนครศรีอยุธยา'
+getProvinceName('14', 'en'); // 'Phra Nakhon Si Ayutthaya'
+getProvinceName('33');       // 'ศรีสะเกษ'`,
+      },
+      {
+        id: 'laser',
+        title: 'Laser ID Validation & Formatting',
+        desc: 'Validate and normalize the 12-character code on the back of Thai ID cards (XX0-XXXXXXX-XX), ignoring hyphens, spaces, and case.',
+        code: `import { validateLaserID, formatLaserID, unformatLaserID } from '@krizad/thai-id-helper';
+
+validateLaserID('ME0-1234567-89'); // true
+validateLaserID('me0 1234567 89'); // true
+formatLaserID('me0123456789');     // 'ME0-1234567-89'
+unformatLaserID('me0-1234567-89'); // 'ME0123456789'`,
       },
       {
         id: 'mock',
@@ -341,6 +403,7 @@ function App() {
   const [inputValue, setInputValue] = useState(() => generateMockThaiID(1));
   const [selectedType, setSelectedType] = useState(0);
   const [provinceCodeInput, setProvinceCodeInput] = useState('10');
+  const [laserInput, setLaserInput] = useState('ME0-1234567-89');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const handleCopy = async (text: string, key: string) => {
@@ -380,6 +443,16 @@ function App() {
   }, [inputValue]);
 
   const provinceLookupName = useMemo(() => getProvinceName(provinceCodeInput.trim()), [provinceCodeInput]);
+  const provinceLookupNameEn = useMemo(() => getProvinceName(provinceCodeInput.trim(), 'en'), [provinceCodeInput]);
+  const laserResult = useMemo(() => {
+    const hasValue = laserInput.trim().length > 0;
+    return {
+      hasValue,
+      isValid: hasValue ? validateLaserID(laserInput) : null,
+      formatted: hasValue ? formatLaserID(laserInput) : '',
+      unformatted: hasValue ? unformatLaserID(laserInput) : '',
+    };
+  }, [laserInput]);
 
   const handleGenerateMock = () => {
     setInputValue(generateMockThaiID(selectedType === 0 ? undefined : selectedType));
@@ -540,7 +613,9 @@ function App() {
                   <div className="output-label">{c.extractProvince}</div>
                   <div className="output-value plain">
                     <span className="mono">{result.info.provinceCode}</span>{' '}
-                    {result.info.provinceName ? `· ${result.info.provinceName}` : c.extractProvinceMissing}
+                    {result.info.provinceName
+                      ? `· ${lang === 'en' ? `${result.info.provinceNameEn} (${result.info.provinceName})` : `${result.info.provinceName} (${result.info.provinceNameEn})`}`
+                      : c.extractProvinceMissing}
                   </div>
                 </div>
                 <div className="output-box">
@@ -582,7 +657,11 @@ function App() {
             <div className="output-box">
               <div className="output-label">{c.provinceNameLabel}</div>
               <div className={`output-value plain ${!provinceLookupName ? 'muted' : ''}`}>
-                {provinceLookupName || c.provinceNameEmpty}
+                {provinceLookupName
+                  ? lang === 'en'
+                    ? `${provinceLookupNameEn} (${provinceLookupName})`
+                    : `${provinceLookupName} (${provinceLookupNameEn})`
+                  : c.provinceNameEmpty}
               </div>
             </div>
           </div>
@@ -593,6 +672,57 @@ function App() {
                 {code}
               </button>
             ))}
+          </div>
+
+          <hr className="divider" />
+          <h3 className="example-title mb-1">{c.laserTitle}</h3>
+          <p className="example-desc">{c.laserDesc}</p>
+          <div className="field-group">
+            <label htmlFor="laser-input" className="field-label">
+              {c.laserLabel}
+            </label>
+            <input
+              id="laser-input"
+              type="text"
+              className="input mono"
+              value={laserInput}
+              onChange={(e) => setLaserInput(e.target.value)}
+              placeholder={c.laserPlaceholder}
+              maxLength={20}
+            />
+          </div>
+          <div className="chips">
+            <span className="chips-label">{c.tryCode}</span>
+            <button type="button" className="chip mono" onClick={() => setLaserInput('ME0-1234567-89')}>
+              {c.laserPresetValid}
+            </button>
+            <button type="button" className="chip mono" onClick={() => setLaserInput('ab0123456789')}>
+              {c.laserPresetLower}
+            </button>
+            <button type="button" className="chip mono" onClick={() => setLaserInput('M00-1234567-89')}>
+              {c.laserPresetInvalid}
+            </button>
+          </div>
+          {laserResult.hasValue && (
+            <div className="badge-row mt-2">
+              <span className={`badge ${laserResult.isValid ? 'badge-success' : 'badge-danger'}`}>
+                {laserResult.isValid ? c.laserValidBadge : c.laserInvalidBadge}
+              </span>
+            </div>
+          )}
+          <div className="output-grid mt-2">
+            <div className="output-box">
+              <div className="output-label">{c.labelFormatLaser}</div>
+              <div className={`output-value ${!laserResult.formatted ? 'muted' : ''}`}>
+                {laserResult.formatted || c.waiting}
+              </div>
+            </div>
+            <div className="output-box">
+              <div className="output-label">{c.labelUnformatLaser}</div>
+              <div className={`output-value ${!laserResult.unformatted ? 'muted' : ''}`}>
+                {laserResult.unformatted || c.waiting}
+              </div>
+            </div>
           </div>
         </div>
       </section>
