@@ -123,7 +123,8 @@ console.log(info);
 { 
   isValid: true, 
   personType: 'คนที่เกิดและมีสัญชาติเป็นคนไทย และแจ้งเกิดภายในกำหนดเวลา', 
-  provinceCode: '10', 
+  provinceCode: '10',
+  provinceName: 'กรุงเทพมหานคร',
   districtCode: '01',
   birthCertificateBookNo: '00123',
   sequenceNo: '45',
@@ -131,6 +132,15 @@ console.log(info);
 }
 */
 ```
+
+### 6. ฟังก์ชันเสริมอื่น ๆ
+
+- `unformatThaiID(id)` — ลบขีดและช่องว่างออกจากเลขบัตร
+- `isFormattedThaiID(id)` — ตรวจสอบว่าอยู่ในรูปแบบ `X-XXXX-XXXXX-XX-X` หรือไม่
+- `parseThaiID(id)` — ตรวจสอบและคืนค่า branded type `ThaiID` หรือโยน `ThaiIDError`
+- `getProvinceName(provinceCode)` — ค้นหาชื่อจังหวัดภาษาไทยจากรหัส 2 หลัก (ครบทั้ง 77 จังหวัดตามรหัสกรมการปกครอง)
+
+> **Requirements:** Node.js `>=18`
 
 ## 📄 ใบอนุญาต (License)
 

@@ -51,6 +51,12 @@ describe('Thai ID Kit', () => {
     it('should return false for null-like edge cases', () => {
       expect(validateThaiID('0000000000000')).toBe(false);
     });
+
+    it('should ignore spaces and hyphens when validating', () => {
+      const validId = generateMockThaiID();
+      const spacedId = `${validId[0]} ${validId.slice(1, 5)} ${validId.slice(5, 10)} ${validId.slice(10, 12)} ${validId[12]}`;
+      expect(validateThaiID(spacedId)).toBe(true);
+    });
   });
 
   describe('formatThaiID', () => {
@@ -63,6 +69,10 @@ describe('Thai ID Kit', () => {
       expect(formatThaiID('')).toBe('');
     });
 
+    it('should return the original string for non-numeric 13-character strings', () => {
+      expect(formatThaiID('abcdefghijklm')).toBe('abcdefghijklm');
+    });
+
     it('should handle input with existing dashes', () => {
       expect(formatThaiID('1-2345-67890-12-3')).toBe('1-2345-67890-12-3');
     });
@@ -71,6 +81,10 @@ describe('Thai ID Kit', () => {
   describe('unformatThaiID', () => {
     it('should remove dashes from a formatted ID', () => {
       expect(unformatThaiID('1-1001-00123-45-6')).toBe('1100100123456');
+    });
+
+    it('should remove spaces from an ID', () => {
+      expect(unformatThaiID('1 1001 00123 45 6')).toBe('1100100123456');
     });
 
     it('should return the same string if no dashes', () => {
@@ -113,6 +127,10 @@ describe('Thai ID Kit', () => {
     it('should mask a formatted ID', () => {
       expect(maskThaiID('1-2345-67890-12-3')).toBe('1-2345-XXXXX-XX-3');
     });
+
+    it('should return the original string for non-numeric 13-character strings', () => {
+      expect(maskThaiID('abcdefghijklm')).toBe('abcdefghijklm');
+    });
   });
 
   describe('generateMockThaiID', () => {
@@ -136,6 +154,12 @@ describe('Thai ID Kit', () => {
       expect(() => generateMockThaiID(0)).toThrow(ThaiIDError);
       expect(() => generateMockThaiID(9)).toThrow(ThaiIDError);
       expect(() => generateMockThaiID(-1)).toThrow(ThaiIDError);
+    });
+
+    it('should throw ThaiIDError for non-integer first digit', () => {
+      expect(() => generateMockThaiID(1.5)).toThrow(ThaiIDError);
+      expect(() => generateMockThaiID(Number.NaN)).toThrow(ThaiIDError);
+      expect(() => generateMockThaiID(Number.POSITIVE_INFINITY)).toThrow(ThaiIDError);
     });
 
     it('should generate valid IDs with each first digit 1-8', () => {
@@ -214,8 +238,34 @@ describe('Thai ID Kit', () => {
   describe('getProvinceName', () => {
     it('should return province name for known codes', () => {
       expect(getProvinceName('10')).toBe('กรุงเทพมหานคร');
+      expect(getProvinceName('14')).toBe('พระนครศรีอยุธยา');
+      expect(getProvinceName('15')).toBe('อ่างทอง');
+      expect(getProvinceName('16')).toBe('ลพบุรี');
+      expect(getProvinceName('17')).toBe('สิงห์บุรี');
+      expect(getProvinceName('18')).toBe('ชัยนาท');
+      expect(getProvinceName('19')).toBe('สระบุรี');
+      expect(getProvinceName('33')).toBe('ศรีสะเกษ');
+      expect(getProvinceName('73')).toBe('นครปฐม');
       expect(getProvinceName('50')).toBe('เชียงใหม่');
       expect(getProvinceName('84')).toBe('สุราษฎร์ธานี');
+    });
+
+    it('should map all 77 official DOPA province codes to unique names', () => {
+      const codes = [
+        '10', '11', '12', '13', '14', '15', '16', '17', '18', '19',
+        '20', '21', '22', '23', '24', '25', '26', '27',
+        '30', '31', '32', '33', '34', '35', '36', '37', '38', '39',
+        '40', '41', '42', '43', '44', '45', '46', '47', '48', '49',
+        '50', '51', '52', '53', '54', '55', '56', '57', '58',
+        '60', '61', '62', '63', '64', '65', '66', '67',
+        '70', '71', '72', '73', '74', '75', '76', '77',
+        '80', '81', '82', '83', '84', '85', '86',
+        '90', '91', '92', '93', '94', '95', '96',
+      ];
+      const names = codes.map((c) => getProvinceName(c));
+      expect(codes.length).toBe(77);
+      expect(names.every((n) => n.length > 0)).toBe(true);
+      expect(new Set(names).size).toBe(77);
     });
 
     it('should return empty string for unknown codes', () => {

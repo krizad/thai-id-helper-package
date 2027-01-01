@@ -18,12 +18,12 @@ const PROVINCE_MAP: Record<string, string> = {
   '11': 'สมุทรปราการ',
   '12': 'นนทบุรี',
   '13': 'ปทุมธานี',
-  '14': 'นครปฐม',
-  '15': 'สระบุรี',
-  '16': 'ชัยนาท',
-  '17': 'ลพบุรี',
-  '18': 'สิงห์บุรี',
-  '19': 'พระนครศรีอยุธยา',
+  '14': 'พระนครศรีอยุธยา',
+  '15': 'อ่างทอง',
+  '16': 'ลพบุรี',
+  '17': 'สิงห์บุรี',
+  '18': 'ชัยนาท',
+  '19': 'สระบุรี',
   '20': 'ชลบุรี',
   '21': 'ระยอง',
   '22': 'จันทบุรี',
@@ -35,7 +35,7 @@ const PROVINCE_MAP: Record<string, string> = {
   '30': 'นครราชสีมา',
   '31': 'บุรีรัมย์',
   '32': 'สุรินทร์',
-  '33': 'ศรีสะเกด',
+  '33': 'ศรีสะเกษ',
   '34': 'อุบลราชธานี',
   '35': 'ยโสธร',
   '36': 'ชัยภูมิ',
@@ -96,7 +96,7 @@ const PROVINCE_MAP: Record<string, string> = {
 // ─── Internal Helpers ─────────────────────────────────────────────────────────
 
 function cleanID(id: string): string {
-  return id.replace(/-/g, '').trim();
+  return id.replace(/[-\s]/g, '');
 }
 
 const THAI_ID_REGEX = /^\d{13}$/;
@@ -145,7 +145,7 @@ export function validateThaiID(id: string): boolean {
  */
 export function formatThaiID(id: string): string {
   const cleaned = cleanID(id);
-  if (cleaned.length !== 13) return id;
+  if (!THAI_ID_REGEX.test(cleaned)) return id;
   return `${cleaned.charAt(0)}-${cleaned.substring(1, 5)}-${cleaned.substring(5, 10)}-${cleaned.substring(10, 12)}-${cleaned.charAt(12)}`;
 }
 
@@ -181,8 +181,9 @@ export function isFormattedThaiID(id: string): boolean {
  * @returns เลขบัตรประชาชนที่ถูกเซ็นเซอร์แล้ว หรือคืนค่าเดิมถ้าไม่สามารถ Format ได้
  */
 export function maskThaiID(id: string): string {
-  const formatted = formatThaiID(id);
-  if (formatted.length !== 17) return id;
+  const cleaned = cleanID(id);
+  if (!THAI_ID_REGEX.test(cleaned)) return id;
+  const formatted = formatThaiID(cleaned);
   return `${formatted.substring(0, 7)}XXXXX-XX${formatted.substring(15)}`;
 }
 
@@ -195,9 +196,9 @@ export function maskThaiID(id: string): string {
  * @throws {ThaiIDError} ถ้า firstDigit ไม่อยู่ในช่วง 1-8
  */
 export function generateMockThaiID(firstDigit?: number): string {
-  const start = firstDigit ?? (Math.floor(Math.random() * 8) + 1);
-  if (start < 1 || start > 8) {
-    throw new ThaiIDError('firstDigit must be between 1 and 8');
+  const start = firstDigit ?? Math.floor(Math.random() * 8) + 1;
+  if (!Number.isInteger(start) || start < 1 || start > 8) {
+    throw new ThaiIDError('firstDigit must be an integer between 1 and 8');
   }
 
   let result = '';

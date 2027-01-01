@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2027-01-01
+
+### Fixed
+
+- Fixed DOPA province codes in `PROVINCE_MAP` for codes `14`–`19` (`14` พระนครศรีอยุธยา, `15` อ่างทอง, `16` ลพบุรี, `17` สิงห์บุรี, `18` ชัยนาท, `19` สระบุรี) and corrected spelling of `33` (`ศรีสะเกษ`)
+- `formatThaiID()` and `maskThaiID()` now validate numeric 13-digit input before formatting/masking instead of checking length only
+- `generateMockThaiID()` now rejects non-integer values (`1.5`, `NaN`, `Infinity`) with `ThaiIDError`
+- `cleanID()` now strips both hyphens and whitespace
+
+### Changed
+
+- Updated `engines.node` requirement to `>=18`
+- Added `--clean` flag to `build` script and separated `types` per `import` / `require` entry in `exports`
+- Redesigned demo site with unified KriZad Thai Helpers theme, Light/Dark mode, and bilingual TH/EN switcher
+
 ## [1.0.0] - 2026-06-18
 
 ### Added
