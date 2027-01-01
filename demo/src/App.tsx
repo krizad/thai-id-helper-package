@@ -16,6 +16,20 @@ import {
 } from '@krizad/thai-id-helper';
 import { DemoLayout, useDemoLang, type DemoLang } from './components/DemoLayout';
 import { CodeBlock } from './components/CodeBlock';
+import {
+  IconAlert,
+  IconCheck,
+  IconCode,
+  IconCopy,
+  IconLock,
+  IconMapPin,
+  IconScan,
+  IconShield,
+  IconShuffle,
+  IconSparkles,
+  IconTerminal,
+  IconTrash,
+} from './components/Icons';
 
 const PROVINCE_PRESETS = ['10', '14', '15', '33', '50', '73', '83', '90'];
 
@@ -464,6 +478,15 @@ function App() {
     setInputValue(`${valid.slice(0, 12)}${wrongLast}`);
   };
 
+  const useCasesWithIcons = c.useCases.map((item, idx) => ({
+    ...item,
+    icon: [
+      <IconShield key="shield" size={18} />,
+      <IconLock key="lock" size={18} />,
+      <IconShuffle key="shuffle" size={18} />,
+    ][idx],
+  }));
+
   return (
     <DemoLayout
       activePackage="thai-id"
@@ -471,13 +494,18 @@ function App() {
       title={c.title}
       subtitle={c.subtitle}
       githubUrl="https://github.com/krizad/thai-id-helper-package"
-      useCases={c.useCases}
+      useCases={useCasesWithIcons}
       lang={lang}
       onLangChange={setLang}
     >
       <section className="section" id="playground">
         <div className="section-header">
-          <h2 className="section-title">{c.playgroundTitle}</h2>
+          <h2 className="section-title section-title-row">
+            <span className="section-title-icon">
+              <IconTerminal size={17} />
+            </span>
+            {c.playgroundTitle}
+          </h2>
           <p className="section-desc">{c.playgroundDesc}</p>
         </div>
 
@@ -519,9 +547,11 @@ function App() {
 
           <div className="input-row mt-2">
             <button type="button" className="btn btn-primary" onClick={handleGenerateMock}>
+              <IconShuffle size={15} />
               {c.btnGenerate}
             </button>
             <button type="button" className="btn btn-secondary" onClick={handleTestInvalid}>
+              <IconAlert size={15} />
               {c.btnTestInvalid}
             </button>
             <button
@@ -530,9 +560,11 @@ function App() {
               onClick={() => setInputValue(formatThaiID(inputValue))}
               disabled={!result.hasValue}
             >
+              <IconSparkles size={15} />
               {c.btnAutoFormat}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setInputValue('')}>
+              <IconTrash size={14} />
               {c.btnClear}
             </button>
           </div>
@@ -554,6 +586,7 @@ function App() {
                 <span className="output-label">{c.labelFormat}</span>
                 {result.formatted && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleCopy(result.formatted, 'formatted')}>
+                    {copiedKey === 'formatted' ? <IconCheck size={13} /> : <IconCopy size={13} />}
                     {copiedKey === 'formatted' ? c.copied : c.copy}
                   </button>
                 )}
@@ -566,6 +599,7 @@ function App() {
                 <span className="output-label">{c.labelMask}</span>
                 {result.masked && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleCopy(result.masked, 'masked')}>
+                    {copiedKey === 'masked' ? <IconCheck size={13} /> : <IconCopy size={13} />}
                     {copiedKey === 'masked' ? c.copied : c.copy}
                   </button>
                 )}
@@ -578,6 +612,7 @@ function App() {
                 <span className="output-label">{c.labelUnformat}</span>
                 {result.unformatted && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleCopy(result.unformatted, 'unformatted')}>
+                    {copiedKey === 'unformatted' ? <IconCheck size={13} /> : <IconCopy size={13} />}
                     {copiedKey === 'unformatted' ? c.copied : c.copy}
                   </button>
                 )}
@@ -639,10 +674,14 @@ function App() {
           )}
 
           <hr className="divider" />
-          <div className="form-grid-2" style={{ alignItems: 'end' }}>
+          <h3 className="example-title mb-1 inline-heading">
+            <IconMapPin size={16} />
+            {c.provinceLookupLabel}
+          </h3>
+          <div className="form-grid-2 mt-1" style={{ alignItems: 'end' }}>
             <div className="field-group">
               <label htmlFor="province-code-input" className="field-label">
-                {c.provinceLookupLabel}
+                {c.provinceLookupPlaceholder}
               </label>
               <input
                 id="province-code-input"
@@ -675,7 +714,10 @@ function App() {
           </div>
 
           <hr className="divider" />
-          <h3 className="example-title mb-1">{c.laserTitle}</h3>
+          <h3 className="example-title mb-1 inline-heading">
+            <IconScan size={17} />
+            {c.laserTitle}
+          </h3>
           <p className="example-desc">{c.laserDesc}</p>
           <div className="field-group">
             <label htmlFor="laser-input" className="field-label">
@@ -729,7 +771,12 @@ function App() {
 
       <section className="section" id="examples">
         <div className="section-header">
-          <h2 className="section-title">{c.examplesTitle}</h2>
+          <h2 className="section-title section-title-row">
+            <span className="section-title-icon">
+              <IconCode size={17} />
+            </span>
+            {c.examplesTitle}
+          </h2>
           <p className="section-desc">{c.examplesDesc}</p>
         </div>
 
